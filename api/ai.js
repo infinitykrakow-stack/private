@@ -131,6 +131,7 @@ async function anthropic({ model, system, messages, max_tokens }) {
   });
   if (!r.ok) throw new Error('Model odpowiedział ' + r.status + ': ' + (await r.text()).slice(0, 300));
   const j = await r.json();
+  globalThis.__diag = { stop: j.stop_reason, usage: j.usage, model: j.model };
   return (j.content || []).filter(b => b.type === 'text').map(b => b.text).join('').trim();
 }
 
@@ -195,7 +196,7 @@ Czy warunek jest spełniony? Odpowiedz tak albo nie.` }]
       model: MODEL_ROZMOWA, max_tokens: 160,
       system: rdzen(persona, f), messages: msgs
     });
-    return res.status(200).json({ tekst: doPelnegoZdania(out), faza: f });
+    return res.status(200).json({ tekst: doPelnegoZdania(out), faza: f, diag: globalThis.__diag });
 
   } catch (e) {
     return res.status(500).json({ blad: String(e.message || e) });
