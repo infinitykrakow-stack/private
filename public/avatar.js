@@ -89,14 +89,12 @@ export class Postac {
     this._ustawKamere();
   }
 
-  // Na wąskim ekranie telefonu te same ustawienia dają zbliżenie na kurtkę,
-  // więc im węższy kadr, tym dalej odsuwamy kamerę.
+  // Kadr jak w rozmowie wideo: głowa i ramiona, głowa w górnej części obrazu.
+  // Pionowy kąt widzenia nie zależy od proporcji ekranu, więc odległość jest stała.
   _ustawKamere(){
     if(this.kadrY===undefined) return;
-    const a=this.camera.aspect||1;
-    const d=1.45*(a<1 ? Math.min(1.75,Math.sqrt(0.92/Math.max(a,0.35))) : 1);
-    this.camera.position.set(0,this.kadrY-0.04,d);
-    this.camera.lookAt(0,this.kadrY-0.17,0);
+    this.camera.position.set(0,this.kadrY-0.01,1.00);
+    this.camera.lookAt(0,this.kadrY-0.11,0);
   }
 
   async zaladuj(url){
@@ -191,6 +189,10 @@ export class Postac {
   }
 
   async mow(audioBase64,znaki,start,koniec){
+    if(this.ctx){
+      try{ return await this._mowWebAudio(audioBase64,znaki,start,koniec); }
+      catch(e){ if(this.onBlad) this.onBlad('webaudio '+(e.name||e)); }
+    }
     return new Promise(resolve=>{
       const a=this.odtwarzacz||new Audio();
       let zamkniete=false;
@@ -208,8 +210,34 @@ export class Postac {
     });
   }
 
+  // Safari gubi się przy wielokrotnym podmienianiu src w jednym elemencie.
+  // WebAudio za każdym razem dostaje świeże źródło i gra bez takich kaprysów.
+  async _mowWebAudio(audioBase64,znaki,start,koniec){
+    const ctx=this.ctx;
+    if(ctx.state==='suspended') await ctx.resume();
+    const sur=Uint8Array.from(atob(audioBase64),c=>c.charCodeAt(0));
+    const buf=await new Promise((ok,zle)=>{
+      const r=ctx.decodeAudioData(sur.buffer,ok,zle);
+      if(r&&r.then) r.then(ok,zle);
+    });
+    return new Promise(resolve=>{
+      const zr=ctx.createBufferSource();
+      zr.buffer=buf; zr.connect(ctx.destination);
+      const t0=ctx.currentTime;
+      this.zrodlo=zr;
+      // lip-sync pyta o currentTime, więc udajemy element audio
+      this.audio={ get currentTime(){ return ctx.currentTime-t0; } };
+      this.alignment=(znaki&&start)?{znaki,start,koniec}:null;
+      this.mowi=true;
+      zr.onended=()=>{ this.mowi=false; this.alignment=null; this.audio=null;
+        this.zrodlo=null; this.wizem=null; this.wizemSila=0; resolve(); };
+      zr.start();
+    });
+  }
+
   przerwij(){
-    if(this.audio){ try{this.audio.pause();}catch(e){} }
+    if(this.zrodlo){ try{this.zrodlo.stop();}catch(e){} this.zrodlo=null; }
+    if(this.audio&&this.audio.pause){ try{this.audio.pause();}catch(e){} }
     this.mowi=false; this.alignment=null; this.audio=null; this.wizem=null; this.wizemSila=0;
   }
 

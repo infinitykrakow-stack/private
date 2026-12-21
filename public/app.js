@@ -115,10 +115,20 @@ async function api(sciezka, dane){
    w trakcie dotknięcia. Po await na fetch gest przepada, więc odblokowujemy
    jeden element przy starcie i potem tylko podmieniamy mu źródło. */
 const ODTWARZACZ = new Audio();
+let KTX = null;                 // AudioContext — pewniejszy niż element audio
 let dzwiekGotowy = false;
 function odblokujDzwiek(){
   if(dzwiekGotowy) return;
   dzwiekGotowy = true;
+  try{
+    const K = window.AudioContext || window.webkitAudioContext;
+    if(K){
+      KTX = new K();
+      KTX.resume();
+      const b=KTX.createBufferSource();
+      b.buffer=KTX.createBuffer(1,1,22050); b.connect(KTX.destination); b.start(0);
+    }
+  }catch(e){ KTX=null; }
   ODTWARZACZ.src = 'data:audio/wav;base64,UklGRmQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
   ODTWARZACZ.play().catch(()=>{ dzwiekGotowy = false; });
 }
@@ -263,6 +273,7 @@ $('btnStart').onclick=async ()=>{
   if(c.model){
     if(!postac) postac=new Postac($('scena'));
     postac.odtwarzacz=ODTWARZACZ;
+    postac.ctx=KTX;
     postac.onBlad=(m)=>{ $('hint').textContent='dźwięk: '+m; };
     postac.resize();
     try{ await postac.zaladuj(c.model); postac.ustawEmocje('ciepła'); }
