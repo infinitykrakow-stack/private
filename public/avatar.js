@@ -93,8 +93,8 @@ export class Postac {
   // Pionowy kąt widzenia nie zależy od proporcji ekranu, więc odległość jest stała.
   _ustawKamere(){
     if(this.kadrY===undefined) return;
-    this.camera.position.set(0,this.kadrY-0.01,1.00);
-    this.camera.lookAt(0,this.kadrY-0.11,0);
+    this.camera.position.set(0,this.kadrY+0.02,1.10);
+    this.camera.lookAt(0,this.kadrY-0.04,0);
   }
 
   async zaladuj(url){
