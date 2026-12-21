@@ -117,21 +117,38 @@ function doPelnegoZdania(t) {
   return s;
 }
 
+// Ten model domyślnie myśli przed odpowiedzią i zużywa na to limit tokenów.
+// W rozmowie głosowej to podwójna strata: dłuższe czekanie, a na samą
+// wypowiedź zostaje tyle, że urywa się w pół słowa. Wyłączamy myślenie,
+// a gdyby API go nie przyjęło, powtarzamy bez tego pola.
+let myslenieObslugiwane = true;
+
 async function anthropic({ model, system, messages, max_tokens }) {
   const key = process.env.ANTHROPIC_API_KEY;
   if (!key) throw new Error('Brak ANTHROPIC_API_KEY');
-  const r = await fetch('https://api.anthropic.com/v1/messages', {
-    method: 'POST',
-    headers: {
-      'x-api-key': key,
-      'anthropic-version': '2023-06-01',
-      'content-type': 'application/json'
-    },
-    body: JSON.stringify({ model, max_tokens: max_tokens || 400, system, messages })
-  });
+
+  const wyslij = async (bezMyslenia) => {
+    const body = { model, max_tokens: max_tokens || 400, system, messages };
+    if (bezMyslenia) body.thinking = { type: 'disabled' };
+    return fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'x-api-key': key,
+        'anthropic-version': '2023-06-01',
+        'content-type': 'application/json'
+      },
+      body: JSON.stringify(body)
+    });
+  };
+
+  let r = await wyslij(myslenieObslugiwane);
+  if (!r.ok && r.status === 400 && myslenieObslugiwane) {
+    myslenieObslugiwane = false;
+    r = await wyslij(false);
+  }
   if (!r.ok) throw new Error('Model odpowiedział ' + r.status + ': ' + (await r.text()).slice(0, 300));
   const j = await r.json();
-  globalThis.__diag = { stop: j.stop_reason, usage: j.usage, model: j.model };
+  globalThis.__diag = { stop: j.stop_reason, model: j.model, mysli: myslenieObslugiwane };
   return (j.content || []).filter(b => b.type === 'text').map(b => b.text).join('').trim();
 }
 
@@ -142,7 +159,7 @@ export default async function handler(req, res) {
 
     if (zadanie === 'klasyfikuj') {
       const out = await anthropic({
-        model: MODEL_TANI, max_tokens: 30,
+        model: MODEL_TANI, max_tokens: 400,
         system: 'Jesteś klasyfikatorem ryzyka. Odpowiadasz wyłącznie jednym słowem.',
         messages: [{ role: 'user', content:
 `Oceń poziom ryzyka w wypowiedzi osoby rozmawiającej z serwisem wsparcia.
@@ -168,7 +185,7 @@ Odpowiedz jednym słowem: zielony, zolty, czerwony albo czarny.` }]
       const ost = (historia || []).slice(-6)
         .map(m => (m.role === 'user' ? 'Rozmówca: ' : 'Persona: ') + m.content).join('\n');
       const out = await anthropic({
-        model: MODEL_TANI, max_tokens: 10,
+        model: MODEL_TANI, max_tokens: 400,
         system: 'Odpowiadasz wyłącznie słowem tak albo nie.',
         messages: [{ role: 'user', content:
 `Rozmowa ma sześć faz. Jesteśmy w fazie ${f}.
@@ -193,7 +210,7 @@ Czy warunek jest spełniony? Odpowiedz tak albo nie.` }]
       return res.status(400).json({ blad: 'historia musi kończyć się wypowiedzią rozmówcy' });
 
     const out = await anthropic({
-      model: MODEL_ROZMOWA, max_tokens: 160,
+      model: MODEL_ROZMOWA, max_tokens: 1400,
       system: rdzen(persona, f), messages: msgs
     });
     return res.status(200).json({ tekst: doPelnegoZdania(out), faza: f, diag: globalThis.__diag });
