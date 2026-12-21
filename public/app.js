@@ -110,6 +110,19 @@ async function api(sciezka, dane){
   return j;
 }
 
+/* ---------- dźwięk ----------
+   Safari na iPhonie puszcza audio tylko z elementu, który zagrał już
+   w trakcie dotknięcia. Po await na fetch gest przepada, więc odblokowujemy
+   jeden element przy starcie i potem tylko podmieniamy mu źródło. */
+const ODTWARZACZ = new Audio();
+let dzwiekGotowy = false;
+function odblokujDzwiek(){
+  if(dzwiekGotowy) return;
+  dzwiekGotowy = true;
+  ODTWARZACZ.src = 'data:audio/wav;base64,UklGRmQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
+  ODTWARZACZ.play().catch(()=>{ dzwiekGotowy = false; });
+}
+
 /* ---------- tura rozmowy ---------- */
 async function tura(tekst){
   if(!tekst||busy) return;
@@ -155,7 +168,12 @@ async function powiedz(tekst){
     if(!g.audio){ return; }
     if(postac) await postac.mow(g.audio,g.znaki,g.start,g.koniec);
     else{
-      await new Promise(res=>{ const a=new Audio('data:audio/mpeg;base64,'+g.audio); a.onended=res; a.onerror=res; a.play().catch(res); });
+      await new Promise(res=>{
+        const a=ODTWARZACZ;
+        a.onended=res; a.onerror=res;
+        a.src='data:audio/mpeg;base64,'+g.audio;
+        a.play().catch(e=>{ $('hint').textContent='dźwięk zablokowany: dotknij ekranu'; res(); });
+      });
     }
   }catch(e){ $('hint').textContent='głos: '+e.message; }
 }
@@ -224,6 +242,7 @@ function tyk(){ const s=Math.floor((Date.now()-t0)/1000);
   $('timer').textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'); }
 
 $('btnStart').onclick=async ()=>{
+  odblokujDzwiek();
   const c=CAST.find(x=>x.id===picked);
   cfg={name:($('fName').value||c.name).trim().slice(0,20), role:c.role,
        warm:$('fWarm').value, pace:$('fPace').value, expect:$('fExpect').value.trim().slice(0,120)};
@@ -236,6 +255,7 @@ $('btnStart').onclick=async ()=>{
 
   if(c.model){
     if(!postac) postac=new Postac($('scena'));
+    postac.odtwarzacz=ODTWARZACZ;
     postac.resize();
     try{ await postac.zaladuj(c.model); postac.ustawEmocje('ciepła'); }
     catch(e){ $('hint').textContent='Nie wczytałem postaci ('+e.message+'). Rozmowa działa dalej.'; }

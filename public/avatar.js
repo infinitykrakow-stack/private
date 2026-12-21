@@ -130,6 +130,14 @@ export class Postac {
     this.scene.add(root);
     this.glb=root; this.tryb='glb';
 
+    // Avaturn wkłada do pliku animację spoczynkową na całe ciało.
+    // Bez niej postać stoi w T-pozie z rozłożonymi rękami.
+    if(gltf.animations && gltf.animations.length){
+      this.mixer=new THREE.AnimationMixer(root);
+      this.mixer.clipAction(gltf.animations[0]).reset().setLoop(THREE.LoopRepeat,Infinity).play();
+      this.mixer.update(0);
+    }
+
     // jakie kształty twarzy model w ogóle ma
     const dostepne=new Set();
     this.siatki.forEach(m=>Object.keys(m.morphTargetDictionary).forEach(k=>dostepne.add(k)));
@@ -146,8 +154,8 @@ export class Postac {
     let y=1.5;
     if(this.kosciGlowy){ root.updateWorldMatrix(true,true); y=this.kosciGlowy.getWorldPosition(new THREE.Vector3()).y; }
     else { const box=new THREE.Box3().setFromObject(root); y=box.max.y-(box.max.y-box.min.y)*0.09; }
-    this.camera.position.set(0,y-0.02,1.05);
-    this.camera.lookAt(0,y-0.06,0);
+    this.camera.position.set(0,y-0.04,1.45);
+    this.camera.lookAt(0,y-0.16,0);
     // większość modeli GLB stoi twarzą do +Z, czyli do kamery; gdyby był tyłem, odkomentuj:
     // root.rotation.y = Math.PI;
   }
@@ -165,7 +173,8 @@ export class Postac {
 
   async mow(audioBase64,znaki,start,koniec){
     return new Promise(resolve=>{
-      const a=new Audio('data:audio/mpeg;base64,'+audioBase64);
+      const a=this.odtwarzacz||new Audio();
+      a.src='data:audio/mpeg;base64,'+audioBase64;
       this.audio=a;
       this.alignment=(znaki&&start)?{znaki,start,koniec}:null;
       this.mowi=true;
@@ -221,6 +230,7 @@ export class Postac {
         this.vrm.update(dt);
 
       }else if(this.tryb==='glb'){
+        if(this.mixer) this.mixer.update(dt);
         const cel=ARKIT_EMOCJE[this.cel]||ARKIT_EMOCJE.neutralna;
         const wszystkie=new Set([...Object.keys(this.teraz),...Object.keys(cel)]);
         wszystkie.forEach(w=>{
@@ -260,11 +270,16 @@ export class Postac {
     // wyraźniejszy ruch głowy — inaczej postać wygląda na zamrożoną.
     const bezTwarzy = this.brakWizem && this.mapaMrugniecia.length===0;
     const sila = bezTwarzy ? 0.055 : 0.012;
+    const x=Math.sin(t*0.7)*0.022+(this.mowi?Math.sin(t*3.1)*sila:0);
+    const y=Math.sin(t*0.43)*0.05;
+    const z=Math.sin(t*0.31)*0.015+(this.mowi&&bezTwarzy?Math.sin(t*2.3)*0.02:0);
     if(szyja){
-      szyja.rotation.x=Math.sin(t*0.7)*0.022+(this.mowi?Math.sin(t*3.1)*sila:0);
-      szyja.rotation.y=Math.sin(t*0.43)*0.05;
-      szyja.rotation.z=Math.sin(t*0.31)*0.015+(this.mowi&&bezTwarzy?Math.sin(t*2.3)*0.02:0);
+      if(this.mixer){ szyja.rotateX(x); szyja.rotateY(y); szyja.rotateZ(z); }
+      else { szyja.rotation.x=x; szyja.rotation.y=y; szyja.rotation.z=z; }
     }
-    if(klatka) klatka.rotation.x=Math.sin(t*0.75)*0.012;
+    if(klatka){
+      const kx=Math.sin(t*0.75)*0.012;
+      if(this.mixer) klatka.rotateX(kx); else klatka.rotation.x=kx;
+    }
   }
 }
