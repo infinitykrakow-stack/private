@@ -174,14 +174,18 @@ export class Postac {
   async mow(audioBase64,znaki,start,koniec){
     return new Promise(resolve=>{
       const a=this.odtwarzacz||new Audio();
+      let zamkniete=false;
+      const koniecMowy=()=>{ if(zamkniete) return; zamkniete=true;
+        a.onended=null; a.onerror=null;
+        this.mowi=false; this.alignment=null; this.audio=null;
+        this.wizem=null; this.wizemSila=0; resolve(); };
+      try{ a.pause(); }catch(e){}
+      a.onended=koniecMowy; a.onerror=koniecMowy;
       a.src='data:audio/mpeg;base64,'+audioBase64;
       this.audio=a;
       this.alignment=(znaki&&start)?{znaki,start,koniec}:null;
       this.mowi=true;
-      const koniecMowy=()=>{ this.mowi=false; this.alignment=null; this.audio=null;
-        this.wizem=null; this.wizemSila=0; resolve(); };
-      a.onended=koniecMowy; a.onerror=koniecMowy;
-      a.play().catch(koniecMowy);
+      a.play().catch(e=>{ if(this.onBlad) this.onBlad(e.name||String(e)); koniecMowy(); });
     });
   }
 

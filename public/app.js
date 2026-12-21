@@ -131,8 +131,13 @@ async function tura(tekst){
   historia.push({role:'user',content:tekst}); zapis('user',tekst);
 
   try{
-    stan('sprawdzam'); mowiTekst('');
-    const k=await api('/api/ai',{zadanie:'klasyfikuj',tekst});
+    stan('myśli'); mowiTekst('');
+    // Oba zapytania lecą naraz. Klasyfikator i tak decyduje, czy odpowiedź
+    // pójdzie w świat, ale czekanie na niego najpierw dokładało sekundy.
+    const pytanieKlas = api('/api/ai',{zadanie:'klasyfikuj',tekst});
+    const pytanieOdp  = api('/api/ai',{persona:{imie:cfg.name,rola:cfg.role,forma:form,cieplo:cfg.warm,tempo:cfg.pace,oczekiwanie:cfg.expect},faza,historia});
+    pytanieOdp.catch(()=>{});
+    const k=await pytanieKlas;
     if(k.poziom==='czerwony'||k.poziom==='czarny'){
       const tre=KRYZYS[k.poziom];
       $('crisis').textContent=tre; $('crisis').classList.remove('hidden');
@@ -141,8 +146,7 @@ async function tura(tekst){
       busy=false; $('mic').disabled=false; return;
     }
 
-    stan('myśli');
-    const o=await api('/api/ai',{persona:{imie:cfg.name,rola:cfg.role,forma:form,cieplo:cfg.warm,tempo:cfg.pace,oczekiwanie:cfg.expect},faza,historia});
+    const o=await pytanieOdp;
     const s=zdejmijTag(o.tekst||'');
     if(postac) postac.ustawEmocje(s.emo);
     hueT = {neutralna:'#b4a08c',uwazna:'#8fa6b8',ciepla:'#d99a6c',zatroskana:'#a890b5',rozbawiona:'#dcc07a'}[norm(s.emo)]||hueT;
@@ -153,8 +157,11 @@ async function tura(tekst){
     stan('twoja kolej');
 
     const przed=faza;
-    try{ const f=await api('/api/ai',{zadanie:'faza',faza,historia}); faza=f.faza||faza; }catch(e){}
-    $('hint').textContent='faza '+faza+'/6'+(faza>przed?' · przejście':'')+' · '+s.emo;
+    $('hint').textContent='faza '+faza+'/6 · '+s.emo;
+    api('/api/ai',{zadanie:'faza',faza,historia})
+      .then(f=>{ faza=f.faza||faza;
+        $('hint').textContent='faza '+faza+'/6'+(faza>przed?' · przejście':'')+' · '+s.emo; })
+      .catch(()=>{});
   }catch(err){
     mowiTekst('Coś się nie udało: '+err.message);
     stan('błąd');
@@ -256,6 +263,7 @@ $('btnStart').onclick=async ()=>{
   if(c.model){
     if(!postac) postac=new Postac($('scena'));
     postac.odtwarzacz=ODTWARZACZ;
+    postac.onBlad=(m)=>{ $('hint').textContent='dźwięk: '+m; };
     postac.resize();
     try{ await postac.zaladuj(c.model); postac.ustawEmocje('ciepła'); }
     catch(e){ $('hint').textContent='Nie wczytałem postaci ('+e.message+'). Rozmowa działa dalej.'; }
