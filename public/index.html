@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<meta name="theme-color" content="#100e0b">
+<title>Powiernik</title>
+<style>
+  :root{ --ink:#f4efe8; --muted:#a99e92; --line:#302b24; --card:#1c1915; --akcent:#c98a62 }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:#100e0b;overscroll-behavior:none}
+  body{color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+       -webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+
+  /* ---------- ekran wyboru ---------- */
+  .setup{max-width:520px;margin:0 auto;padding:30px 20px 48px;height:100%;overflow-y:auto}
+  h1{font:400 26px/1.25 Georgia,serif;margin:0 0 8px}
+  .lead{color:var(--muted);font-size:14px;margin:0 0 22px}
+  .label{font-size:11.5px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);
+         margin:22px 0 9px;display:block}
+  .cast{display:grid;gap:8px}
+  .pick{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:12px 15px;cursor:pointer;
+        text-align:left;color:var(--ink);font:inherit;width:100%}
+  .pick[aria-pressed="true"]{border-color:var(--hue,var(--akcent));background:#241f19}
+  .pick b{font-weight:600;font-size:15px;display:block}
+  .pick span{font-size:12.5px;color:var(--muted)}
+  .row{display:flex;gap:14px;flex-wrap:wrap}
+  .field{flex:1;min-width:140px}
+  input[type=text]{width:100%;padding:11px 13px;border:1px solid var(--line);border-radius:11px;background:var(--card);
+    font:inherit;font-size:16px;color:var(--ink)}
+  input[type=text]:focus{outline:none;border-color:#6f6456}
+  input[type=range]{width:100%;accent-color:var(--akcent)}
+  .rl{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:2px}
+  .chips{display:flex;gap:7px;flex-wrap:wrap}
+  .chip{background:var(--card);border:1px solid var(--line);color:var(--muted);padding:8px 13px;border-radius:999px;
+        font:inherit;font-size:13px;cursor:pointer}
+  .chip[aria-pressed="true"]{border-color:var(--akcent);color:var(--ink)}
+  .go{margin-top:26px;width:100%;padding:16px;border:none;border-radius:13px;background:var(--akcent);color:#1a1611;
+      font:inherit;font-weight:600;font-size:16px;cursor:pointer}
+  .go:disabled{opacity:.4}
+  .note{font-size:12px;color:var(--muted);margin-top:14px;line-height:1.55}
+
+  /* ---------- połączenie ---------- */
+  .call{position:fixed;inset:0;display:none;flex-direction:column;overflow:hidden}
+  .call.on{display:flex}
+  #tlo{position:absolute;inset:0;width:100%;height:100%}
+  #scena{position:absolute;inset:0;width:100%;height:100%}
+  .veil{position:absolute;inset:0;pointer-events:none;background:
+      radial-gradient(120% 60% at 50% 112%, rgba(0,0,0,.80), rgba(0,0,0,0) 62%),
+      radial-gradient(100% 42% at 50% -8%, rgba(0,0,0,.6), rgba(0,0,0,0) 55%)}
+  .layer{position:relative;flex:1;display:flex;flex-direction:column;
+    padding:max(14px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom))}
+
+  .top{display:flex;align-items:flex-start;gap:12px}
+  .idbox{flex:1;min-width:0}
+  .nm{font:400 20px/1.2 Georgia,serif;text-shadow:0 1px 14px rgba(0,0,0,.7)}
+  .meta{font-size:12px;color:#d2c7b9;margin-top:3px;text-shadow:0 1px 10px rgba(0,0,0,.7)}
+  .pip{width:88px;height:118px;border-radius:13px;overflow:hidden;background:#241f1a;
+    border:1.5px solid rgba(255,255,255,.22);flex:none;display:flex;align-items:center;justify-content:center;
+    font-size:11px;color:#9b9084;text-align:center;line-height:1.3}
+  .pip video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+
+  .mid{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:11px;padding-bottom:4px}
+  .cap{background:#6b45e4;color:#fff;border-radius:11px;padding:9px 15px;font-size:17px;line-height:1.35;
+       max-width:min(94%,430px);text-align:center;box-shadow:0 6px 26px rgba(0,0,0,.45)}
+  .cap.empty{display:none}
+  .you{font-size:14px;color:#ded4c6;font-style:italic;text-align:center;max-width:94%;min-height:1.2em;
+       text-shadow:0 1px 10px rgba(0,0,0,.75)}
+  .crisis{background:#2a1c16;border:1px solid #7a5243;border-radius:13px;padding:14px;font-size:14px;
+          line-height:1.55;white-space:pre-wrap;max-width:430px;text-align:left}
+
+  .bar{display:flex;justify-content:center;align-items:center;gap:13px;padding-top:14px}
+  .rb{width:54px;height:54px;border-radius:50%;border:none;cursor:pointer;background:rgba(255,255,255,.15);
+      color:#fff;font-size:19px;display:flex;align-items:center;justify-content:center;font-family:inherit}
+  .rb.main{width:70px;height:70px;background:#e9dcc0;color:#1a1611;font-size:14px;font-weight:600}
+  .rb.main.live{background:#f3e6b4;transform:scale(1.07)}
+  .rb.end{background:#d2452f}
+  .rb:disabled{opacity:.45}
+  .hint{text-align:center;font-size:11.5px;color:#b3a89b;padding-top:9px;min-height:1.2em}
+  .typerow{display:none;gap:9px;padding-top:10px}
+  .typerow.on{display:flex}
+  .typerow input{flex:1;background:rgba(0,0,0,.5);border-color:rgba(255,255,255,.22)}
+  .typerow button{border:none;background:var(--akcent);color:#1a1611;border-radius:11px;width:48px;font-size:18px}
+  .log{position:absolute;inset:auto 0 0 0;max-height:55%;overflow-y:auto;background:rgba(10,9,7,.95);padding:16px;
+       display:none;font-size:14px;line-height:1.5}
+  .log.on{display:block}
+  .log p{margin:0 0 10px}
+  .log .u{color:var(--muted)}
+  .hidden{display:none !important}
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/",
+    "@pixiv/three-vrm": "https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@3.1.6/lib/three-vrm.module.min.js"
+  }
+}
+</script>
+</head>
+<body>
+
+<section class="setup" id="setup">
+  <h1>Powiernik</h1>
+  <p class="lead">Rozmowa głosem. Wybierz, z kim chcesz pogadać, i ustaw, jak ma mówić.</p>
+
+  <span class="label">Z kim</span>
+  <div class="cast" id="cast"></div>
+
+  <div class="row" style="margin-top:20px">
+    <div class="field">
+      <span class="label" style="margin-top:0">Imię</span>
+      <input type="text" id="fName" maxlength="20">
+    </div>
+    <div class="field">
+      <span class="label" style="margin-top:0">Zwrot</span>
+      <div class="chips">
+        <button class="chip" id="fTy" aria-pressed="true" type="button">na ty</button>
+        <button class="chip" id="fPan" aria-pressed="false" type="button">na pan</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="row" style="margin-top:18px">
+    <div class="field">
+      <span class="label" style="margin-top:0">Ciepło</span>
+      <input type="range" id="fWarm" min="1" max="5" value="4">
+      <div class="rl"><span>rzeczowo</span><span>miękko</span></div>
+    </div>
+    <div class="field">
+      <span class="label" style="margin-top:0">Tempo</span>
+      <input type="range" id="fPace" min="1" max="5" value="3">
+      <div class="rl"><span>daje czas</span><span>do sedna</span></div>
+    </div>
+  </div>
+
+  <span class="label">Czego od niej oczekujesz</span>
+  <input type="text" id="fExpect" maxlength="120" placeholder="jedno zdanie, nieobowiązkowe">
+
+  <button class="go" id="btnStart">Zadzwoń</button>
+  <p class="note" id="setupNote">
+    Rozmawiasz z programem, nie z człowiekiem. To nie jest terapia ani pomoc psychologiczna.
+    Rozmowa nie jest nigdzie zapisywana i znika po zakończeniu.
+  </p>
+</section>
+
+<div class="call" id="call">
+  <canvas id="tlo"></canvas>
+  <canvas id="scena"></canvas>
+  <div class="veil"></div>
+  <div class="layer">
+    <div class="top">
+      <div class="idbox">
+        <div class="nm" id="nm"></div>
+        <div class="meta"><span id="timer">00:00</span> · <span id="stateTxt">łączę</span> · program, nie człowiek</div>
+      </div>
+      <div class="pip" id="pip">kamera<br>wyłączona</div>
+    </div>
+    <div class="mid">
+      <div class="crisis hidden" id="crisis"></div>
+      <div class="cap empty" id="cap"></div>
+      <div class="you" id="you"></div>
+    </div>
+    <div class="typerow" id="typerow">
+      <input type="text" id="typed" placeholder="napisz…">
+      <button id="btnTyped" type="button">↑</button>
+    </div>
+    <div class="bar">
+      <button class="rb" id="btnSpk" type="button" title="głos">🔊</button>
+      <button class="rb main" id="mic" type="button">Mów</button>
+      <button class="rb" id="btnType" type="button" title="klawiatura">⌨</button>
+      <button class="rb" id="btnLog" type="button" title="zapis">☰</button>
+      <button class="rb end" id="btnEnd" type="button" title="zakończ">✕</button>
+    </div>
+    <div class="hint" id="hint"></div>
+  </div>
+  <div class="log" id="log"></div>
+</div>
+
+<script type="module" src="/app.js"></script>
+</body>
+</html>
