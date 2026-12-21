@@ -86,6 +86,17 @@ export class Postac {
     const w=this.canvas.clientWidth||innerWidth, h=this.canvas.clientHeight||innerHeight;
     this.renderer.setSize(w,h,false);
     this.camera.aspect=w/h; this.camera.updateProjectionMatrix();
+    this._ustawKamere();
+  }
+
+  // Na wąskim ekranie telefonu te same ustawienia dają zbliżenie na kurtkę,
+  // więc im węższy kadr, tym dalej odsuwamy kamerę.
+  _ustawKamere(){
+    if(this.kadrY===undefined) return;
+    const a=this.camera.aspect||1;
+    const d=1.45*(a<1 ? Math.min(1.75,Math.sqrt(0.92/Math.max(a,0.35))) : 1);
+    this.camera.position.set(0,this.kadrY-0.04,d);
+    this.camera.lookAt(0,this.kadrY-0.17,0);
   }
 
   async zaladuj(url){
@@ -136,6 +147,15 @@ export class Postac {
       this.mixer=new THREE.AnimationMixer(root);
       this.mixer.clipAction(gltf.animations[0]).reset().setLoop(THREE.LoopRepeat,Infinity).play();
       this.mixer.update(0);
+      // Ta animacja obraca biodra o jakieś trzydzieści stopni w bok.
+      // Obracamy całą postać z powrotem, żeby patrzyła w kamerę.
+      const biodra=root.getObjectByName('Hips');
+      if(biodra){
+        root.updateWorldMatrix(true,true);
+        const e=new THREE.Euler().setFromQuaternion(biodra.getWorldQuaternion(new THREE.Quaternion()),'YXZ');
+        root.rotation.y-=e.y;
+        root.updateWorldMatrix(true,true);
+      }
     }
 
     // jakie kształty twarzy model w ogóle ma
@@ -154,8 +174,7 @@ export class Postac {
     let y=1.5;
     if(this.kosciGlowy){ root.updateWorldMatrix(true,true); y=this.kosciGlowy.getWorldPosition(new THREE.Vector3()).y; }
     else { const box=new THREE.Box3().setFromObject(root); y=box.max.y-(box.max.y-box.min.y)*0.09; }
-    this.camera.position.set(0,y-0.04,1.45);
-    this.camera.lookAt(0,y-0.16,0);
+    this.kadrY=y; this._ustawKamere();
     // większość modeli GLB stoi twarzą do +Z, czyli do kamery; gdyby był tyłem, odkomentuj:
     // root.rotation.y = Math.PI;
   }
@@ -273,9 +292,9 @@ export class Postac {
     // Model bez kształtów twarzy nie ruszy ustami, więc przy mówieniu dokładamy
     // wyraźniejszy ruch głowy — inaczej postać wygląda na zamrożoną.
     const bezTwarzy = this.brakWizem && this.mapaMrugniecia.length===0;
-    const sila = bezTwarzy ? 0.055 : 0.012;
-    const x=Math.sin(t*0.7)*0.022+(this.mowi?Math.sin(t*3.1)*sila:0);
-    const y=Math.sin(t*0.43)*0.05;
+    const sila = bezTwarzy ? 0.075 : 0.012;
+    const x=Math.sin(t*0.7)*0.030+(this.mowi?Math.sin(t*3.1)*sila:0);
+    const y=Math.sin(t*0.43)*0.075;
     const z=Math.sin(t*0.31)*0.015+(this.mowi&&bezTwarzy?Math.sin(t*2.3)*0.02:0);
     if(szyja){
       if(this.mixer){ szyja.rotateX(x); szyja.rotateY(y); szyja.rotateZ(z); }
