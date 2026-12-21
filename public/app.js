@@ -160,6 +160,8 @@ async function tura(tekst){
     const s=zdejmijTag(o.tekst||'');
     if(postac) postac.ustawEmocje(s.emo);
     hueT = {neutralna:'#b4a08c',uwazna:'#8fa6b8',ciepla:'#d99a6c',zatroskana:'#a890b5',rozbawiona:'#dcc07a'}[norm(s.emo)]||hueT;
+    // Gdy postać zaczyna mówić, to, co powiedział rozmówca, schodzi z ekranu.
+    $('you').textContent='';
     mowiTekst(s.text);
     historia.push({role:'assistant',content:s.text}); zapis('assistant',s.text);
 
