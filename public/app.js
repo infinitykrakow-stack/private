@@ -3,17 +3,13 @@ import { Postac } from '/avatar.js';
 /* ---------- obsada ---------- */
 const CAST = [
  {id:'sara',  name:'Sara',       who:'rówieśniczka, 24',   role:'rówieśniczka',
-  desc:'nieformalnie, bez dystansu',        warm:4,pace:3,hue:'#d99a6c', model:'/avatar.glb'},
- {id:'kuba',  name:'Kuba',       who:'rówieśnik, 22',      role:'kolega w twoim wieku',
-  desc:'krótko, bez patosu',                warm:3,pace:4,hue:'#8fae9b', model:'/avatar.glb'},
- {id:'marek', name:'Marek',      who:'kolega z pracy, 38', role:'kolega z pracy',
-  desc:'dylematy zawodowe',                 warm:3,pace:4,hue:'#7f94ad', model:'/avatar.glb'},
- {id:'irena', name:'Irena',      who:'nauczycielka, 47',   role:'nauczycielka',
-  desc:'pyta tak, że robi się niewygodnie', warm:3,pace:2,hue:'#a890b5', model:'/avatar.glb'},
- {id:'wojtek',name:'Wojciech',   who:'rzeczowy, 55',       role:'starszy znajomy',
-  desc:'mówi wprost, bez miękkiego tonu',   warm:2,pace:4,hue:'#9aa184', model:'/avatar.glb'},
- {id:'helena',name:'Helena',     who:'nieśpieszna, 56',    role:'starsza przyjaciółka',
-  desc:'słucha dłużej niż inni',            warm:5,pace:1,hue:'#c9a98c', model:'/avatar.glb'},
+  desc:'nieformalnie, bez dystansu',        warm:4,pace:3,hue:'#d99a6c', model:'/sara.vrm'},
+ {id:'kuba',  name:'Kuba',       who:'rówieśnik, 26',      role:'kolega w twoim wieku',
+  desc:'krótko, bez patosu',                warm:3,pace:4,hue:'#8fae9b', model:'/kuba.vrm'},
+ {id:'marta', name:'Marta',      who:'po trzydziestce, 36',role:'znajoma po trzydziestce',
+  desc:'konkretna, pyta o fakty',           warm:3,pace:4,hue:'#7f94ad', model:'/marta.vrm'},
+ {id:'irena', name:'Irena',      who:'nieśpieszna, 45',    role:'starsza znajoma',
+  desc:'słucha dłużej niż inni',            warm:5,pace:2,hue:'#a890b5', model:'/irena.vrm'},
  {id:'glos',  name:'Bez imienia',who:'sam głos',           role:'ktoś bez twarzy',
   desc:'żadnej postaci, sama rozmowa',      warm:3,pace:3,hue:'#8d8780', model:null}
 ];
@@ -278,8 +274,12 @@ $('btnStart').onclick=async ()=>{
     postac.ctx=KTX;
     postac.onBlad=(m)=>{ $('hint').textContent='dźwięk: '+m; };
     postac.resize();
+    // Każda persona ma dostać własny model. Dopóki go nie ma, wchodzi stary.
     try{ await postac.zaladuj(c.model); postac.ustawEmocje('ciepła'); }
-    catch(e){ $('hint').textContent='Nie wczytałem postaci ('+e.message+'). Rozmowa działa dalej.'; }
+    catch(e){
+      try{ await postac.zaladuj('/avatar.glb'); postac.ustawEmocje('ciepła'); }
+      catch(e2){ $('hint').textContent='Nie wczytałem postaci ('+e2.message+'). Rozmowa działa dalej.'; }
+    }
   }else{
     $('scena').style.display='none';
   }
