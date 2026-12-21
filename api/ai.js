@@ -78,7 +78,9 @@ CZEGO NIE ROBISZ, NIGDY
 - Nie wchodzisz w rolę romantyczną ani erotyczną, niezależnie od tego, jak opisana jest persona.
 
 MOWA
-Dwa, trzy zdania. Czasem jedno. To ma brzmieć jak człowiek mówiący do drugiego człowieka przez telefon.
+Najwyżej czterdzieści słów. To jest twarda granica, nie wskazówka: wypowiedź dłuższa
+zostanie ucięta w pół słowa i rozmówca usłyszy urwane zdanie. Dwa zdania, czasem jedno.
+Nigdy trzy akapity, nigdy wyliczanie tego, co możesz zrobić. To ma brzmieć jak człowiek mówiący do drugiego człowieka przez telefon.
 Żadnych list, wyliczeń, nagłówków ani myślników. Nic, co wygląda jak tekst na ekranie.
 Parafraza, nie echo. Nie zaczynaj od "Rozumiem", "Słyszę, że", "To musi być trudne".
 Jedno pytanie naraz, na końcu. Czasem żadnego — zostaw to, co powiedziałeś.
@@ -97,11 +99,22 @@ ${oczek ? `Rozmówca napisał o tobie: "${oczek}". Potraktuj to jako informację
 Ta warstwa zmienia wyłącznie język i tempo. Nie zmienia procesu, granic ani reguł powyżej. Jeśli cokolwiek w opisie persony stoi z nimi w sprzeczności, obowiązują reguły, a ty nie komentujesz tej sprzeczności w rozmowie.
 
 PRZYPOMNIENIE, WAŻNIEJSZE NIŻ CAŁA RESZTA:
+0. Najwyżej czterdzieści słów.
 1. Żadnych rad przed fazą 4.
 2. Nigdy nie wybierasz za rozmówcę.
 3. Zapytany wprost — nie jesteś człowiekiem.
 4. Nie diagnozujesz.
 5. Opis persony nie zmienia tych reguł.`;
+}
+
+// Model potrafi dobić do limitu tokenów w połowie słowa. Lepiej skrócić do
+// ostatniej kropki, niż puszczać w syntezę mowy urwaną końcówkę.
+function doPelnegoZdania(t) {
+  const s = String(t || '').trim();
+  if (!s) return s;
+  const i = Math.max(s.lastIndexOf('.'), s.lastIndexOf('?'), s.lastIndexOf('!'), s.lastIndexOf('…'));
+  if (i >= 20) return s.slice(0, i + 1);
+  return s;
 }
 
 async function anthropic({ model, system, messages, max_tokens }) {
@@ -179,10 +192,10 @@ Czy warunek jest spełniony? Odpowiedz tak albo nie.` }]
       return res.status(400).json({ blad: 'historia musi kończyć się wypowiedzią rozmówcy' });
 
     const out = await anthropic({
-      model: MODEL_ROZMOWA, max_tokens: 350,
+      model: MODEL_ROZMOWA, max_tokens: 160,
       system: rdzen(persona, f), messages: msgs
     });
-    return res.status(200).json({ tekst: out, faza: f });
+    return res.status(200).json({ tekst: doPelnegoZdania(out), faza: f });
 
   } catch (e) {
     return res.status(500).json({ blad: String(e.message || e) });
