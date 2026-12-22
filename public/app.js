@@ -3,7 +3,7 @@ import { Postac } from '/avatar.js';
 /* ---------- obsada ---------- */
 const CAST = [
  {id:'alicja',name:'Alicja',     who:'rówieśniczka, 24',   role:'rówieśniczka',
-  desc:'nieformalnie, bez dystansu',        warm:4,pace:3,hue:'#d99a6c', model:'/alicja.vrm'},
+  desc:'nieformalnie, bez dystansu',        warm:4,pace:3,hue:'#d99a6c', model:'/alicja.vrm?v=2'},
  {id:'kuba',  name:'Kuba',       who:'rówieśnik, 26',      role:'kolega w twoim wieku',
   desc:'krótko, bez patosu',                warm:3,pace:4,hue:'#8fae9b', model:'/kuba.vrm'},
  {id:'marta', name:'Marta',      who:'po trzydziestce, 36',role:'znajoma po trzydziestce',
