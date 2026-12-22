@@ -120,6 +120,7 @@ export class Postac {
     if(VRMUtils.removeUnnecessaryJoints) VRMUtils.removeUnnecessaryJoints(gltf.scene);
     vrm.scene.traverse(o=>{o.frustumCulled=false;});
     this.scene.add(vrm.scene);
+    this._bazaSzyi=null; this._bazaKlatki=null;
     this.vrm=vrm; this.tryb='vrm';
     this._pozaSpoczynkowa(vrm);
     const glowa=vrm.humanoid?.getNormalizedBoneNode('head');
@@ -155,6 +156,7 @@ export class Postac {
       }
     });
     this.scene.add(root);
+    this._bazaSzyi=null; this._bazaKlatki=null;
     this.glb=root; this.tryb='glb';
 
     // Avaturn wkłada do pliku animację spoczynkową na całe ciało.
@@ -344,13 +346,17 @@ export class Postac {
     const x=Math.sin(t*0.7)*0.030+(this.mowi?Math.sin(t*3.1)*sila:0);
     const y=Math.sin(t*0.43)*0.075;
     const z=Math.sin(t*0.31)*0.015+(this.mowi&&bezTwarzy?Math.sin(t*2.3)*0.02:0);
+    // Ruch dokładamy do pozy wyjściowej, zapamiętanej raz przy wczytaniu.
+    // Dodawanie obrotu co klatkę kumulowało się i postać powoli się okręcała,
+    // bo animacja z jedną klatką nie zeruje kości przy każdym przebiegu.
     if(szyja){
-      if(this.mixer){ szyja.rotateX(x); szyja.rotateY(y); szyja.rotateZ(z); }
-      else { szyja.rotation.x=x; szyja.rotation.y=y; szyja.rotation.z=z; }
+      if(!this._bazaSzyi) this._bazaSzyi=szyja.rotation.clone();
+      szyja.rotation.set(this._bazaSzyi.x+x, this._bazaSzyi.y+y, this._bazaSzyi.z+z);
     }
     if(klatka){
+      if(!this._bazaKlatki) this._bazaKlatki=klatka.rotation.clone();
       const kx=Math.sin(t*0.75)*0.012;
-      if(this.mixer) klatka.rotateX(kx); else klatka.rotation.x=kx;
+      klatka.rotation.set(this._bazaKlatki.x+kx, this._bazaKlatki.y, this._bazaKlatki.z);
     }
   }
 }
