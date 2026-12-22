@@ -7,7 +7,7 @@ const CAST = [
  {id:'kuba',  name:'Kuba',       who:'rówieśnik, 26',      role:'kolega w twoim wieku',
   desc:'krótko, bez patosu',                warm:3,pace:4,hue:'#8fae9b', model:'/kuba.vrm'},
  {id:'marta', name:'Marta',      who:'po trzydziestce, 36',role:'znajoma po trzydziestce',
-  desc:'konkretna, pyta o fakty',           warm:3,pace:4,hue:'#7f94ad', model:'/marta.glb?v=1'},
+  desc:'konkretna, pyta o fakty',           warm:3,pace:4,hue:'#7f94ad', model:'/marta.glb?v=2'},
  {id:'irena', name:'Irena',      who:'nieśpieszna, 45',    role:'starsza znajoma',
   desc:'słucha dłużej niż inni',            warm:5,pace:2,hue:'#a890b5', model:'/irena.vrm'},
  {id:'glos',  name:'Bez imienia',who:'sam głos',           role:'ktoś bez twarzy',
