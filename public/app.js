@@ -33,7 +33,7 @@ const norm = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(
 const $ = id => document.getElementById(id);
 
 /* ---------- stan ---------- */
-let picked='sara', form='ty', cfg=null, faza=1, historia=[];
+let picked=CAST[0].id, form='ty', cfg=null, faza=1, historia=[];
 let busy=false, nagrywa=false, glosWl=true, t0=0, timerId=null;
 let postac=null, rec=null, kawalki=[], strumien=null;
 
@@ -258,7 +258,7 @@ function tyk(){ const s=Math.floor((Date.now()-t0)/1000);
 
 $('btnStart').onclick=async ()=>{
   odblokujDzwiek();
-  const c=CAST.find(x=>x.id===picked);
+  const c=CAST.find(x=>x.id===picked)||CAST[0];
   cfg={name:($('fName').value||c.name).trim().slice(0,20), role:c.role,
        warm:$('fWarm').value, pace:$('fPace').value, expect:$('fExpect').value.trim().slice(0,120)};
   faza=1; historia=[]; $('log').innerHTML='';
