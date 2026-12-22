@@ -111,8 +111,11 @@ export class Postac {
 
   _ustawVRM(gltf){
     const vrm=gltf.userData.vrm;
-    VRMUtils.removeUnnecessaryVertices(gltf.scene);
-    VRMUtils.combineSkeletons(gltf.scene);
+    // Te pomocnicze funkcje różnią się między wersjami biblioteki,
+    // więc wołamy tylko te, które w niej są.
+    if(VRMUtils.removeUnnecessaryVertices) VRMUtils.removeUnnecessaryVertices(gltf.scene);
+    if(VRMUtils.combineSkeletons) VRMUtils.combineSkeletons(gltf.scene);
+    if(VRMUtils.removeUnnecessaryJoints) VRMUtils.removeUnnecessaryJoints(gltf.scene);
     vrm.scene.traverse(o=>{o.frustumCulled=false;});
     vrm.scene.rotation.y=Math.PI;
     this.scene.add(vrm.scene);
