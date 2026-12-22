@@ -117,13 +117,27 @@ export class Postac {
     if(VRMUtils.combineSkeletons) VRMUtils.combineSkeletons(gltf.scene);
     if(VRMUtils.removeUnnecessaryJoints) VRMUtils.removeUnnecessaryJoints(gltf.scene);
     vrm.scene.traverse(o=>{o.frustumCulled=false;});
-    vrm.scene.rotation.y=Math.PI;
     this.scene.add(vrm.scene);
     this.vrm=vrm; this.tryb='vrm';
+    this._pozaSpoczynkowa(vrm);
     const glowa=vrm.humanoid?.getNormalizedBoneNode('head');
     const y=glowa?glowa.getWorldPosition(new THREE.Vector3()).y:1.4;
     this.kadrY=y; this._ustawKamere();
     if(vrm.lookAt) vrm.lookAt.target=this.camera;
+  }
+
+  // VRM wychodzi z VRoida w T-pozie i nie ma własnej animacji.
+  // Opuszczamy ręce i lekko zginamy łokcie, żeby postać stała naturalnie.
+  _pozaSpoczynkowa(vrm){
+    const k=n=>vrm.humanoid&&vrm.humanoid.getNormalizedBoneNode(n);
+    const ust=(n,x,y,z)=>{ const b=k(n); if(b) b.rotation.set(x||0,y||0,z||0); };
+    ust('leftUpperArm', 0, 0, -1.25);
+    ust('rightUpperArm',0, 0,  1.25);
+    ust('leftLowerArm', 0,-0.25,-0.12);
+    ust('rightLowerArm',0, 0.25, 0.12);
+    ust('leftHand',  0,0,-0.08);
+    ust('rightHand', 0,0, 0.08);
+    if(vrm.humanoid&&vrm.humanoid.update) vrm.humanoid.update();
   }
 
   _ustawGLB(gltf){
