@@ -76,9 +76,11 @@ export class Postac {
     this.renderer.outputColorSpace=THREE.SRGBColorSpace;
     this.scene=new THREE.Scene();
     this.camera=new THREE.PerspectiveCamera(26,1,0.1,50);
-    const kluczowe=new THREE.DirectionalLight(0xfff3e4,2.1); kluczowe.position.set(1.2,1.8,1.6);
-    const wypelniajace=new THREE.DirectionalLight(0x9fb8d8,0.8); wypelniajace.position.set(-1.5,0.6,-1.0);
-    this.scene.add(kluczowe,wypelniajace,new THREE.AmbientLight(0xffffff,0.85));
+    // Postacie rysowane w stylu umownym wypalają się przy mocnym świetle,
+    // a wnętrze ust robi się białą plamą. Stąd łagodniejsze oświetlenie.
+    const kluczowe=new THREE.DirectionalLight(0xfff3e4,1.45); kluczowe.position.set(1.2,1.8,1.6);
+    const wypelniajace=new THREE.DirectionalLight(0x9fb8d8,0.55); wypelniajace.position.set(-1.5,0.6,-1.0);
+    this.scene.add(kluczowe,wypelniajace,new THREE.AmbientLight(0xffffff,0.75));
     this.resize(); addEventListener('resize',()=>this.resize()); this._petla();
   }
 
@@ -269,7 +271,9 @@ export class Postac {
       docelowy=(Math.sin(performance.now()/90)>0)?'aa':'ih';
     }
     this.wizem=docelowy;
-    this.wizemSila+=((docelowy?0.8:0)-this.wizemSila)*Math.min(1,dt*18);
+    // Pełne otwarcie odsłania białe zęby i podniebienie; przy połowie
+    // usta wyglądają jak usta, a ruch nadal widać.
+    this.wizemSila+=((docelowy?0.45:0)-this.wizemSila)*Math.min(1,dt*18);
   }
 
   _petla(){
