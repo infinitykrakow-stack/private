@@ -119,8 +119,7 @@ export class Postac {
     this.vrm=vrm; this.tryb='vrm';
     const glowa=vrm.humanoid?.getNormalizedBoneNode('head');
     const y=glowa?glowa.getWorldPosition(new THREE.Vector3()).y:1.4;
-    this.camera.position.set(0,y-0.02,1.15);
-    this.camera.lookAt(0,y-0.06,0);
+    this.kadrY=y; this._ustawKamere();
     if(vrm.lookAt) vrm.lookAt.target=this.camera;
   }
 
