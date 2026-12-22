@@ -218,11 +218,18 @@ async function mikToggle(){
     rec.ondataavailable=e=>{ if(e.data && e.data.size) kawalki.push(e.data); };
     rec.onstop=async()=>{
       const blob=new Blob(kawalki,{type: rec.mimeType || mt || 'audio/webm'});
-      if(blob.size<2000){ stan('twoja kolej'); $('you').textContent=''; return; }
+      const kb=Math.round(blob.size/1024);
+      if(blob.size<1200){
+        stan('za krótkie nagranie'); $('you').textContent='';
+        $('hint').textContent='nagranie '+kb+' kB — przytrzymaj dłużej';
+        return;
+      }
       const b64=await new Promise(res=>{ const fr=new FileReader(); fr.onload=()=>res(String(fr.result).split(',')[1]); fr.readAsDataURL(blob); });
       try{
         const r=await api('/api/stt',{audio:b64, typ:blob.type});
-        if(r.tekst) tura(r.tekst); else { stan('nic nie usłyszałem'); $('you').textContent=''; }
+        if(r.tekst) tura(r.tekst);
+        else { stan('nic nie usłyszałem'); $('you').textContent='';
+               $('hint').textContent='nagranie '+kb+' kB, '+(blob.type||'?')+' — bez tekstu'; }
       }catch(e){ stan('błąd'); $('hint').textContent='rozpoznawanie: '+e.message; }
     };
     rec.start();
