@@ -174,6 +174,14 @@ export class Postac {
         root.rotation.y-=e.y;
         root.updateWorldMatrix(true,true);
       }
+      // Po obróceniu postać stoi obok środka kadru, bo biodra nie leżą
+      // w punkcie zero. Przesuwamy ją tak, żeby głowa była na osi kamery.
+      const gl=root.getObjectByName('Head')||root.getObjectByName('head');
+      if(gl){
+        const p=gl.getWorldPosition(new THREE.Vector3());
+        root.position.x-=p.x; root.position.z-=p.z;
+        root.updateWorldMatrix(true,true);
+      }
     }
 
     // jakie kształty twarzy model w ogóle ma
