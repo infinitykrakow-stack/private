@@ -83,7 +83,7 @@ function renderCast(){
 }
 $('fTy').onclick=()=>{form='ty';$('fTy').setAttribute('aria-pressed','true');$('fPan').setAttribute('aria-pressed','false');};
 $('fPan').onclick=()=>{form='pan';$('fPan').setAttribute('aria-pressed','true');$('fTy').setAttribute('aria-pressed','false');};
-renderCast(); $('fName').value='Sara';
+renderCast(); $('fName').value=CAST[0].name;
 
 /* ---------- pomocnicze ---------- */
 function stan(s){ $('stateTxt').textContent=s; }
